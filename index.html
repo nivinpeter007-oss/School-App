@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sunday School</title>
+<style>
+body{
+  font-family:Arial;
+  text-align:center;
+  margin:0;
+  padding:10px;
+}
+
+/* inputs + buttons */
+input,select,button{
+  padding:10px;
+  margin:6px;
+  width:95%;
+  max-width:320px;
+  font-size:16px;
+  border-radius:6px;
+}
+
+/* button style */
+button{
+  cursor:pointer;
+  border:none;
+  background:#007bff;
+  color:white;
+}
+
+/* table */
+table{
+  border-collapse:collapse;
+  margin-top:10px;
+  width:100%;
+  font-size:14px;
+}
+
+/* table cells */
+td,th{
+  padding:8px;
+  border:1px solid #ccc;
+}
+
+/* scroll for mobile */
+.container{
+  overflow-x:auto;
+}
+
+/* heading spacing */
+h2,h3{
+  margin-top:10px;
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage">
+<h2>Login</h2>
+<input id="username" placeholder="Username"><br>
+<input id="password" type="password" placeholder="Password"><br>
+<button onclick="login()">Login</button>
+</div>
+<div id="passPage" style="display:none;">
+<h3>Change Password</h3>
+
+<input id="oldPass" type="password" placeholder="Old Password"><br>
+<input id="newPass" type="password" placeholder="New Password"><br>
+
+<button onclick="changePassword()">Update</button>
+<button onclick="back()">Back</button>
+</div>
+<!-- DASHBOARD -->
+<div id="dashboard" style="display:none;">
+<h2 id="welcome"></h2>
+<button onclick="showStudents()">Students</button>
+<button id="absBtn" onclick="showAbsent()">Absent Students</button>
+<button onclick="showPassword()">Change Password</button>
+<button onclick="logout()">Logout</button>
+</div>
+
+<!-- STUDENTS -->
+<div id="studentsPage" style="display:none;">
+<h3 id="title"></h3>
+
+<input id="search" placeholder="Search Admission No" onkeyup="display()"><br>
+
+<select id="adminClassFilter" onchange="display()">
+<option value="">All Classes</option>
+<option>1A</option><option>1B</option>
+<option>2A</option><option>2B</option>
+<option>3A</option><option>3B</option>
+<option>4A</option><option>4B</option>
+<option>5A</option><option>5B</option>
+<option>6A</option><option>6B</option>
+<option>7A</option><option>7B</option>
+<option>8A</option><option>8B</option>
+<option>9A</option><option>9B</option>
+<option>10A</option><option>10B</option>
+<option>11A</option><option>11B</option>
+<option>12A</option><option>12B</option>
+<option>13</option>
+</select><br>
+
+<input id="adm" placeholder="Admission No">
+<input id="name" placeholder="Name">
+<input id="phone" placeholder="Phone"><br>
+
+<input id="sem1" type="number" placeholder="Sem1">
+<input id="sem2" type="number" placeholder="Sem2"><br>
+
+<select id="cls">
+<option>1A</option><option>1B</option>
+<option>2A</option><option>2B</option>
+<option>3A</option><option>3B</option>
+<option>4A</option><option>4B</option>
+<option>5A</option><option>5B</option>
+<option>6A</option><option>6B</option>
+<option>7A</option><option>7B</option>
+<option>8A</option><option>8B</option>
+<option>9A</option><option>9B</option>
+<option>10A</option><option>10B</option>
+<option>11A</option><option>11B</option>
+<option>12A</option><option>12B</option>
+<option>13</option>
+</select>
+
+<button onclick="add()">Add</button>
+
+<div class="container">
+<table>
+<thead><tr id="head"></tr></thead>
+<tbody id="list"></tbody>
+</table>
+</div>
+</div>
+
+<!-- ABSENT PAGE -->
+<div id="absentPage" style="display:none;">
+<h3>Absent Students</h3>
+<button onclick="copyNumbers()">Copy Numbers</button>
+<button onclick="sendAllAbsentees()">Send Absentees Message</button>
+<br><br>
+
+<textarea id="numBox" placeholder="Numbers will appear here"></textarea>
+<button onclick="showStudents()">Back</button>
+
+<table border="1" align="center">
+<thead>
+<tr>
+<th>Name</th>
+<th>Class</th>
+<th>Phone</th>
+<th>Message</th>
+</tr>
+</thead>
+<tbody id="absList"></tbody>
+</table>
+</div>
+
+<script>
+
+// STORAGE
+let students = JSON.parse(localStorage.getItem("students")) || [];
+let weekDates = Array(35).fill("");
+
+// USERS
+let users = JSON.parse(localStorage.getItem("users")) || [
+{u:"admin",p:"1234",r:"admin"},
+
+{u:"1A",p:"1111",r:"teacher",c:"1A"},
+{u:"1B",p:"1111",r:"teacher",c:"1B"},
+{u:"2A",p:"1111",r:"teacher",c:"2A"},
+{u:"2B",p:"1111",r:"teacher",c:"2B"},
+{u:"3A",p:"1111",r:"teacher",c:"3A"},
+{u:"3B",p:"1111",r:"teacher",c:"3B"},
+{u:"4A",p:"1111",r:"teacher",c:"4A"},
+{u:"4B",p:"1111",r:"teacher",c:"4B"},
+{u:"5A",p:"1111",r:"teacher",c:"5A"},
+{u:"5B",p:"1111",r:"teacher",c:"5B"},
+{u:"6A",p:"1111",r:"teacher",c:"6A"},
+{u:"6B",p:"1111",r:"teacher",c:"6B"},
+{u:"7A",p:"1111",r:"teacher",c:"7A"},
+{u:"7B",p:"1111",r:"teacher",c:"7B"},
+{u:"8A",p:"1111",r:"teacher",c:"8A"},
+{u:"8B",p:"1111",r:"teacher",c:"8B"},
+{u:"9A",p:"1111",r:"teacher",c:"9A"},
+{u:"9B",p:"1111",r:"teacher",c:"9B"},
+{u:"10A",p:"1111",r:"teacher",c:"10A"},
+{u:"10B",p:"1111",r:"teacher",c:"10B"},
+{u:"11A",p:"1111",r:"teacher",c:"11A"},
+{u:"11B",p:"1111",r:"teacher",c:"11B"},
+{u:"12A",p:"1111",r:"teacher",c:"12A"},
+{u:"12B",p:"1111",r:"teacher",c:"12B"},
+{u:"13",p:"1111",r:"teacher",c:"13"}
+];
+
+let currentUser;
+
+// LOGIN
+function login(){
+let u=document.getElementById("username").value.trim();
+let p=document.getElementById("password").value.trim();
+
+let user=users.find(x=>x.u===u && x.p===p);
+
+if(!user){alert("Wrong login");return;}
+
+currentUser=user;
+
+document.getElementById("loginPage").style.display="none";
+document.getElementById("dashboard").style.display="block";
+
+document.getElementById("welcome").innerText =
+user.r==="admin" ? "Welcome Admin" : "Class "+user.c+" Teacher";
+}
+
+// LOGOUT
+function logout(){location.reload();}
+
+// SHOW STUDENTS
+function showStudents(){
+studentsPage.style.display="block";
+absentPage.style.display="none";
+
+title.innerText=currentUser.r==="admin"?"All Students":"My Class Students";
+
+if(currentUser.r==="teacher"){
+search.style.display="none";
+adminClassFilter.style.display="none";
+cls.style.display="none";
+}else{
+search.style.display="inline";
+adminClassFilter.style.display="inline";
+cls.style.display="inline";
+}
+// hide absent button for teacher
+if(currentUser.r === "teacher"){
+    document.getElementById("absBtn").style.display = "none";
+}else{
+    document.getElementById("absBtn").style.display = "inline";
+}
+let h=`<th>Adm</th><th>Name</th><th>Phone</th><th>Class</th><th>Sem1</th><th>Sem2</th><th>Total</th>`;
+
+if(currentUser.r==="teacher"){
+for(let i=0;i<35;i++){
+h+=`<th><input type="date"></th>`;
+}
+}
+
+h+=`<th>%</th>`;
+head.innerHTML=h;
+
+display();
+}
+
+// ADD
+function add(){
+let a=adm.value.trim();
+if(!a){alert("Enter Admission");return;}
+
+if(students.find(s=>s.adm===a)){alert("Duplicate");return;}
+
+let clsVal=currentUser.r==="teacher"?currentUser.c:cls.value;
+
+let s1=Number(sem1.value)||0;
+let s2=Number(sem2.value)||0;
+
+students.push({adm:a,name:name.value,phone:phone.value,cls:clsVal,sem1:s1,sem2:s2,total:s1+s2,att:Array(35).fill(0)});
+
+save();
+display();
+}
+
+// DISPLAY
+function display(){
+list.innerHTML="";
+let s=search.value.trim();
+
+let data=students.map((x,i)=>({...x,i}));
+
+if(currentUser.r==="teacher") data=data.filter(x=>x.cls===currentUser.c);
+if(currentUser.r==="admin" && s) data=data.filter(x=>x.adm.includes(s));
+
+if(currentUser.r==="admin"){
+let f=adminClassFilter.value;
+if(f) data=data.filter(x=>x.cls===f);
+}
+
+data.forEach(x=>{
+    // FIX: if attendance missing
+if(!x.att){
+    x.att = Array(35).fill(0);
+}
+let present=x.att.filter(v=>v===1).length;
+let total=x.att.filter(v=>v!==0).length;
+let percent=total?((present/total)*100).toFixed(1):0;
+
+let weeks="";
+if(currentUser.r==="teacher"){
+for(let w=0;w<35;w++){
+let val=x.att[w]||0;
+let t = val===1 ? "🟢" : val===-1 ? "🔴" : "⚪";
+let color = val===1 ? "green" : val===-1 ? "red" : "gray";
+
+weeks+=`<td>
+<button style="background:${color};color:white"
+onclick="toggle(${x.i},${w})">${t}</button>
+</td>`;
+}
+}
+
+list.innerHTML+=`<tr>
+<td>${x.adm}</td><td>${x.name}</td><td>${x.phone}</td><td>${x.cls}</td>
+<td>${x.sem1}</td><td>${x.sem2}</td><td>${x.total}</td>
+${weeks}
+<td>${percent}%</td>
+</tr>`;
+});
+}
+
+// TOGGLE
+function toggle(i,w){
+let v=students[i].att[w]||0;
+students[i].att[w]= v===0?1:v===1?-1:0;
+save(); display();
+}
+
+// SAVE
+function save(){
+localStorage.setItem("students",JSON.stringify(students));
+}
+
+// ABSENT LIST
+function showAbsent(){
+
+if(currentUser.r !== "admin"){
+alert("Admin only");
+return;
+}
+
+studentsPage.style.display="none";
+absentPage.style.display="block";
+
+absList.innerHTML="";
+
+// 🔥 ensure all students have attendance
+students.forEach(s=>{
+if(!s.att){
+s.att = Array(35).fill(0);
+}
+});
+
+// 🔥 find last marked week safely
+let last = -1;
+
+students.forEach(s=>{
+for(let i=34;i>=0;i--){
+if(s.att[i] !== 0){
+if(i > last) last = i;
+}
+}
+});
+
+// ❗ no attendance
+if(last === -1){
+absList.innerHTML = "<tr><td colspan='4'>No attendance marked</td></tr>";
+return;
+}
+
+// 🔥 show absent students
+let found = false;
+
+students.forEach(s=>{
+
+if(s.att[last] === -1){
+
+found = true;
+
+let msg = `Dear Parent, your child ${s.name} was absent today.`;
+let link = `https://wa.me/91${s.phone}?text=${encodeURIComponent(msg)}`;
+
+absList.innerHTML += `
+<tr>
+<td>${s.name}</td>
+<td>${s.cls}</td>
+<td>${s.phone}</td>
+<td>-</td>
+</tr>
+`;
+}
+
+});
+
+// ❗ if no absentees
+if(!found){
+absList.innerHTML = "<tr><td colspan='4'>No absentees</td></tr>";
+}
+
+}
+let bulkList = [];
+let bulkIndex = 0;
+
+function startBulk(){
+
+bulkList = [];
+bulkIndex = 0;
+
+// find last week
+let last = -1;
+
+students.forEach(s=>{
+if(!s.att){ s.att = Array(35).fill(0); }
+
+for(let i=34;i>=0;i--){
+if(s.att[i] !== 0 && i > last){
+last = i;
+}
+}
+});
+
+if(last === -1){
+alert("No attendance");
+return;
+}
+
+// collect absent numbers
+students.forEach(s=>{
+if(s.att[last] === -1 && s.phone){
+bulkList.push(s);
+}
+});
+
+if(bulkList.length === 0){
+alert("No absentees");
+return;
+}
+
+alert("Bulk started. Click NEXT to send message one by one.");
+}
+
+function nextBulk(){
+
+if(bulkIndex >= bulkList.length){
+alert("Finished");
+return;
+}
+
+let s = bulkList[bulkIndex];
+
+let msg = `Dear Parent, your child ${s.name} was absent today.`;
+
+let link = `https://wa.me/91${s.phone}?text=${encodeURIComponent(msg)}`;
+
+window.open(link, "_blank");
+
+bulkIndex++;
+
+}
+let bulkNumbers = "";
+
+// collect numbers
+function copyNumbers(){
+
+let nums = [];
+
+// find last week
+let last = -1;
+
+students.forEach(s=>{
+if(!s.att){ s.att = Array(35).fill(0); }
+
+for(let i=34;i>=0;i--){
+if(s.att[i] !== 0 && i > last){
+last = i;
+}
+}
+});
+
+if(last === -1){
+alert("No attendance");
+return;
+}
+
+students.forEach(s=>{
+if(s.att[last] === -1 && s.phone){
+nums.push("91"+s.phone);
+}
+});
+
+if(nums.length === 0){
+alert("No absentees");
+return;
+}
+
+bulkNumbers = nums.join(",");
+
+// show in textarea
+document.getElementById("numBox").value = bulkNumbers;
+
+// copy
+navigator.clipboard.writeText(bulkNumbers);
+
+alert("Numbers copied!");
+}
+
+// open WhatsApp
+function openWhatsApp(){
+
+if(!bulkNumbers){
+alert("Copy numbers first");
+return;
+}
+
+// WhatsApp group style open
+let today = new Date().toLocaleDateString();
+
+let msg = `Dear Parent, your child was absent on ${today}.`;
+
+let link = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+
+window.open(link, "_blank");
+
+}
+function sendAllAbsentees(){
+
+let numbers = [];
+
+// find last attendance week
+let last = -1;
+
+students.forEach(s=>{
+if(!s.att){ s.att = Array(35).fill(0); }
+
+for(let i=34;i>=0;i--){
+if(s.att[i] !== 0 && i > last){
+last = i;
+}
+}
+});
+
+if(last === -1){
+alert("No attendance");
+return;
+}
+
+// collect absent numbers
+students.forEach(s=>{
+if(s.att[last] === -1 && s.phone){
+numbers.push("91" + s.phone);
+}
+});
+
+if(numbers.length === 0){
+alert("No absentees");
+return;
+}
+
+// message
+let msg = "Dear Parent, your child was absent today.";
+
+// WhatsApp open
+let link = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+window.open(link, "_blank");
+
+// copy numbers
+navigator.clipboard.writeText(numbers.join(","));
+
+alert("Numbers copied. Paste in WhatsApp and send.");
+
+}
+function showPassword(){
+document.getElementById("dashboard").style.display="none";
+document.getElementById("passPage").style.display="block";
+}
+
+function back(){
+document.getElementById("passPage").style.display="none";
+document.getElementById("dashboard").style.display="block";
+}
+
+function changePassword(){
+
+let oldP = document.getElementById("oldPass").value.trim();
+let newP = document.getElementById("newPass").value.trim();
+
+if(oldP !== currentUser.p){
+alert("Wrong old password");
+return;
+}
+
+if(newP.length < 3){
+alert("Password too short");
+return;
+}
+
+// update in users array
+currentUser.p = newP;
+
+// save (simple way)
+localStorage.setItem("users", JSON.stringify(users));
+
+alert("Password updated");
+back();
+
+}
+</script>
+
+</body>
+</html>
